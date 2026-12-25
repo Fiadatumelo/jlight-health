@@ -135,3 +135,4 @@ This is structural FHIR JSON/Bundle archive validation only. It is not clinical 
 The production branch remained `main @ 2e2c25aedc7f1d47af0592afaed7ae4bdfcc77b6`. No production database write, migration, schema change, configuration weakening, SSO removal, staging-to-production routing or promotion was performed.
 
 **Decision:** staging code, tested backend workflows and Synthea archive validation pass. The three inactive API stubs have an explicit safe disposition and do not block the current frontend scope. The complete integrated staging release is **NOT READY FOR SIGN-OFF** until the permanent Netlify staging frontend is accessible and the authenticated cross-module browser acceptance walkthrough passes. No production release is authorised by this report.
+<!-- Netlify staging branch deployment activation -->
