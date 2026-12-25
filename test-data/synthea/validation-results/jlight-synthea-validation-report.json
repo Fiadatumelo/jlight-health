@@ -1,0 +1,104 @@
+{
+  "validator": "scripts/validate_synthea_archive.py (newly implemented 2026-11-18, not a recovered original)",
+  "archives": [
+    {
+      "archive": "synthea_sample_data_fhir_latest.zip",
+      "sha256": "66141b772671452f590f9b7bb999eb201f1f16beb94a84ab0885ed723b36b315",
+      "size_bytes": 24052464,
+      "zip_entries": 114,
+      "json_documents": 114,
+      "bundles": 114,
+      "resources": 98573,
+      "resource_types": {
+        "AllergyIntolerance": 101,
+        "CarePlan": 327,
+        "CareTeam": 327,
+        "Claim": 8308,
+        "Condition": 3418,
+        "Device": 507,
+        "DiagnosticReport": 9281,
+        "DocumentReference": 5087,
+        "Encounter": 5087,
+        "ExplanationOfBenefit": 8308,
+        "ImagingStudy": 377,
+        "Immunization": 1521,
+        "Location": 268,
+        "Medication": 571,
+        "MedicationAdministration": 571,
+        "MedicationRequest": 3221,
+        "Observation": 34024,
+        "Organization": 267,
+        "Patient": 112,
+        "Practitioner": 267,
+        "PractitionerRole": 267,
+        "Procedure": 13737,
+        "Provenance": 112,
+        "SupplyDelivery": 2507
+      },
+      "key_counts": {
+        "Patient": 112,
+        "Encounter": 5087,
+        "Observation": 34024,
+        "DiagnosticReport": 9281
+      },
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "archive": "synthea_sample_data_fhir_r4_nov2021(1).zip",
+      "sha256": "6d3c5433bcae4791bc5c30469d1445b430fb4894d5c13bda15fee0584bbd7778",
+      "size_bytes": 94887125,
+      "zip_entries": 557,
+      "json_documents": 557,
+      "bundles": 557,
+      "resources": 409973,
+      "resource_types": {
+        "AllergyIntolerance": 499,
+        "CarePlan": 1831,
+        "CareTeam": 1831,
+        "Claim": 52068,
+        "Condition": 17253,
+        "Device": 44,
+        "DiagnosticReport": 45020,
+        "DocumentReference": 27812,
+        "Encounter": 27812,
+        "ExplanationOfBenefit": 27812,
+        "ImagingStudy": 297,
+        "Immunization": 8100,
+        "Location": 626,
+        "Medication": 354,
+        "MedicationAdministration": 354,
+        "MedicationRequest": 24256,
+        "Observation": 131703,
+        "Organization": 626,
+        "Patient": 555,
+        "Practitioner": 627,
+        "PractitionerRole": 627,
+        "Procedure": 38528,
+        "Provenance": 555,
+        "SupplyDelivery": 783
+      },
+      "key_counts": {
+        "Patient": 555,
+        "Encounter": 27812,
+        "Observation": 131703,
+        "DiagnosticReport": 45020
+      },
+      "errors": [],
+      "warnings": []
+    }
+  ],
+  "totals": {
+    "archives": 2,
+    "bundles": 671,
+    "resources": 508546,
+    "errors": 0,
+    "warnings": 0,
+    "key_counts": {
+      "Patient": 667,
+      "Encounter": 32899,
+      "Observation": 165727,
+      "DiagnosticReport": 54301
+    }
+  }
+}
