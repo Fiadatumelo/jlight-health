@@ -84,3 +84,54 @@ This dated update supersedes earlier pending-state statements above where they c
 ### Production protection
 
 No production database write, production migration, production schema/configuration change, production SSO weakening, or staging-to-production promotion was performed. The production branch and database remain outside this staging-only change.
+
+
+---
+
+## Final staging execution checkpoint — 25 December 2026
+
+This section is the current release-state record. It supersedes earlier pending statements above where later evidence explicitly closes the gate; historical investigation notes are retained.
+
+### Applied staging-only fixes
+
+- [x] Published the staging-only API routing correction. `jlightCanonicalApiRequest` now uses `resolveJlightApiBase()` and fails closed when the host has no approved environment mapping. It no longer contains a hardcoded staging-backend fallback that could route production canonical writes to staging.
+- [x] Added a frontend regression assertion preventing that fallback from returning.
+- [x] Updated the safe-regression and Bioinformatics workflow push filters to include `staging/unified-main-20261101`; added manual dispatch to those workflows.
+- [x] Updated the authenticated RLS workflow push filter from the obsolete release branch to `staging/unified-main-20261101`.
+- [x] Added Synthea archive-validator unit tests to safe regression. These tests validate the validator with small synthetic fixtures only; they do not validate the missing original archives or import any records.
+
+### Published code and CI evidence
+
+- Application/test code commit: `799035ddf4092c90f915dc2add9b847a9f0570c6`.
+- Earlier staging repair commit: `8afbba534a0cda6d58db93f3606067e54ef1951c`.
+- Safe regression run `51799201060` (run 874), on `799035ddf4092c90f915dc2add9b847a9f0570c6`: **SUCCESS**. The inline JavaScript syntax check, frontend contract, Patient Journey privacy guards, CSV parser, interoperability, backend API/security and JC tests, canonical Bioinformatics connection tests, TBProfiler fixture/schema/normalisation tests, analytical-engine tests, WHO surveillance tests, Patient Journey reconciliation, and Synthea-validator unit tests all passed.
+- Bioinformatics patient-link run `51799007954` (run 128), on `8afbba534a0cda6d58db93f3606067e54ef1951c`: **SUCCESS**, 8 tests passed. The later `799035d` commit changed only the frontend regression test guard; no Bioinformatics application source changed after this run.
+- Authenticated Supabase RLS run `51799007970` (run 367), on `8afbba534a0cda6d58db93f3606067e54ef1951c`: **SUCCESS**, 20/20 tests passed against the configured staging database. The staging project-ref precondition passed.
+- Priority-1 live SQL assertions: 3/3 passed in the authenticated staging verification session.
+- The initial safe-regression attempt `51799007927` failed due to an incorrectly escaped newline in the added test guard; this was corrected in the child commit and the full safe-regression rerun above passed.
+
+### Staging deployment and runtime evidence
+
+- Render service: `jlight-backend-staging` (`srv-dbdsbd1srm7s73cqv0sg`), configured for `staging/unified-main-20261101` with commit-triggered auto-deploy.
+- Render deployment for `799035ddf4092c90f915dc2add9b847a9f0570c6`: **live**.
+- The staging backend health endpoint had returned HTTP 200 with API, Bioinformatics engine, ML engine and database all `ok` during the 25 December verification before these staging code/CI commits. A separate post-deploy HTTP health fetch could not be completed from this session because outbound DNS resolution was unavailable; the Render deployment itself is confirmed live.
+- The previous authenticated staging walkthrough verified Patient Journey and Intelligence summary HTTP 200; expected Clinical Trials entitlement denial HTTP 403; rejected forged bearer credentials with HTTP 401; rejected a random patient UUID with HTTP 404; and rejected a conflicting canonical patient link.
+- Bioinformatics canonical TBProfiler 6.7.0 import, readback, idempotent retry, exact canonical patient link and Patient Journey provenance were verified. Numeric confidence stayed numeric and source-evidence fields (drug, mutation, annotation source, source confidence and database version) were retained.
+- Staging database AMR source-evidence migration `20261113185500_bioinformatics_amr_source_evidence.sql` was already recorded as applied in staging migration history during the authenticated verification. The four nullable AMR evidence columns were confirmed. No migration was run as part of this final execution.
+- `/api/cards`, `/api/cards/acknowledge` and `/api/audit` each returned HTTP 503 with an explicit fail-closed “organisation-scoped permissions are not configured” response. The inspected frontend does not call these endpoints. They remain an API integration/disposition item; do not weaken access controls just to turn these into HTTP 200.
+
+### Gates still blocked — not accepted as complete
+
+- [ ] Permanent Netlify branch deployment for `staging/unified-main-20261101`. The intended URL `https://staging-unified-main-20261101--jlight-health.netlify.app` returned HTTP 404 in the latest available check. The Netlify owner dashboard could not be inspected/configured in this session because the browser automation wallet had insufficient funds; no Netlify changes were made.
+- [ ] Full authenticated cross-module browser acceptance across Hospital, Laboratory, Bioinformatics, Patient Journey, Clinical Trials, JC Intelligence and Interoperability. Backend checks are not a substitute for this browser walkthrough. An OTP was issued during the prior attempt, but the available logs do not show completion; do not reuse that code.
+- [ ] Actual Synthea archive validation. Both original files are unavailable: `synthea_sample_data_fhir_latest.zip` and `synthea_sample_data_fhir_r4_nov2021(1).zip`. The validator unit tests passed; the archive-validation gate remains **BLOCKED** until the exact source ZIPs are supplied. Do not import the data and do not create a Synthea migration.
+
+### Production protection
+
+- Production `main` was independently rechecked at `2e2c25aedc7f1d47af0592afaed7ae4bdfcc77b6`; no production branch update occurred.
+- No production database writes, migrations, schema changes, configuration weakening, SSO removal, staging-to-production routing, or promotion were performed.
+- No staging changes were promoted to `main`.
+
+### Current release decision
+
+**Staging code and backend CI: PASS. Full staging release acceptance: NOT YET PASSED.** Do not recommend sign-off or production promotion until the permanent Netlify staging frontend is available, the authenticated cross-module browser walkthrough passes, and the missing-archive Synthea gate is explicitly resolved or owner-accepted as a separate blocked data-validation gate. The three HTTP 503 endpoint dispositions must also be recorded before claiming complete API coverage.
