@@ -140,3 +140,15 @@ This section is the current release-state record. It supersedes earlier pending 
 ### HTTP 503 route disposition — 25 December 2026
 
 The three routes `/api/cards`, `/api/cards/acknowledge` and `/api/audit` were re-inspected in the staging source. Their handlers are authenticated fail-closed stubs, with no route-level persistence or tenant/workspace scope. A search of all frontend source files returned no call sites. They are reserved/inactive endpoints for this release; leave them disabled. A separate CSV analysis `log_audit()` call writes non-identifying metrics with organisation/user context in its detail payload and is not a call to `GET /api/audit`. No code change was made to these routes. Future activation requires a separately scoped permission and RLS/persistence implementation.
+
+ 
+### Unified staging execution update — 25 December 2026
+
+- Current staging code includes the JLIGHT-specific CORS allowlist for the permanent Netlify branch and approved JLIGHT deploy previews; regression tests cover approved and rejected origins.
+- CORS commits: `8cd978d`, `6caea25`, final regex correction `cb9dc54`. Safe regression, Bioinformatics patient-link and authenticated RLS workflows all passed on `cb9dc54`.
+- PR #99 (owner-only initial workspace permission and `org_admin` negative-access test) is merged into staging as `797477e`. The migration file is aligned to the existing applied staging version `20261117105025`; no migration was re-run. Safe regression and authenticated RLS both passed on merge commit `797477e`.
+- Staging Supabase `ampkysrzliwjtvbigsvu` is `ACTIVE_HEALTHY`; read-only checks confirm the workspace-approval migration record, AMR evidence columns, `jl_entries_jl_id_key` uniqueness, and the intended function ACLs.
+- Synthea: validator unit tests 6/6; both original archives validated read-only; 671 bundles, 508,546 resources, 0 parse errors, 0 warnings. Archive SHA-256 values match the data-support manifest.
+- PR #100 remains open and conflicted; reconcile its Bioinformatics/AMR worker, frontend, backend, test and migration differences before merging.
+- Netlify permanent branch deploy exists and owner-session page load was seen, but external tester access / production-only SSO separation is not yet verified. Render deployment `797477e` is live; hosted health payload and CORS preflight still require direct verification.
+- Overall staging sign-off remains open pending PR #100 reconciliation, external staging tester access and hosted cross-module browser acceptance. Production remains untouched.

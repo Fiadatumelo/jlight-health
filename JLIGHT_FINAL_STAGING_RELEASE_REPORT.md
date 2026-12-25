@@ -136,3 +136,45 @@ The production branch remained `main @ 2e2c25aedc7f1d47af0592afaed7ae4bdfcc77b6`
 
 **Decision:** staging code, tested backend workflows and Synthea archive validation pass. The three inactive API stubs have an explicit safe disposition and do not block the current frontend scope. The complete integrated staging release is **NOT READY FOR SIGN-OFF** until the permanent Netlify staging frontend is accessible and the authenticated cross-module browser acceptance walkthrough passes. No production release is authorised by this report.
 <!-- Netlify staging branch deployment activation -->
+
+ 
+## Current execution addendum — 25 December 2026
+
+This addendum supersedes earlier blocker statements where the current evidence below is newer. It does not authorise production promotion.
+
+### Repository and production protection
+- Unified staging head before this documentation update: `797477e363711ee5a3e0e2a29e9c1a2ec3d99d51`.
+- Production `main` remains `2e2c25aedc7f1d47af0592afaed7ae4bdfcc77b6`; no production branch, deployment, database or SSO change was performed.
+- Staging remains 31 commits ahead of main and 0 behind before the PR #99 merge; PR #99 is now merged into staging.
+
+### CORS and staging backend
+- Added the permanent Netlify branch origin `https://staging-unified-main-20261101--jlight-health.netlify.app` to the existing staging API CORS allowlist.
+- Added an anchored allowlist pattern for JLIGHT-owned Netlify branch/deploy-preview hosts only: `^https://[a-z0-9-]+--jlight-health\\.netlify\\.app$`.
+- Added regression coverage for the permanent staging origin, an approved deploy preview and unapproved external origins in `jlight-backend/tests/test_api_security.py`.
+- CORS implementation commits: `8cd978d017acf16b1474859096b20860c2da85c1`, `6caea257a345a842890893b04f27e43845c3b9e4`, and final regex correction `cb9dc5426b3a7aeabe6dfede4b9b528e46536318`.
+- Safe regression on `cb9dc54`: run `51819607120`, passed. Bioinformatics patient-link workflow on `cb9dc54`: run `51819607200`, passed. Authenticated RLS workflow on `cb9dc54`: run `51819607103`, passed.
+- Render staging deployment of the corrected CORS commit `cb9dc54` reached `live` (deployment `dep-dcna6gbn8cts738oh8dg`).
+
+### Workspace-permission correction
+- PR #99 was reconciled and merged into unified staging as merge commit `797477e363711ee5a3e0e2a29e9c1a2ec3d99d51`.
+- Its migration filename now matches the already-applied staging migration version: `20261117105025_workspace_approval_owner_only_data_grants.sql`. No migration was reapplied during the merge.
+- Staging Supabase project `ampkysrzliwjtvbigsvu` reports `ACTIVE_HEALTHY`.
+- Read-only database checks confirm migration `20261117105025` is recorded, `jl_entries_jl_id_key` remains unique, all four AMR evidence columns exist, and `jl_review_workspace_access_request` denies EXECUTE to `anon` while allowing the intended authenticated and service roles.
+- The PR #99 head tests passed before merge (safe regression `51820022334`; authenticated RLS `51820022333`). After merge, safe regression `51820210443` and authenticated RLS `51820210454` both passed on `797477e`.
+
+### Synthea archive validation — completed
+- The repository validator source blob `9afd3e5c217b43354f89a0949753b40c742d2a7b` and test source blob `db115e09d8c30b1dee16213c8e03b0fdcb134456` were checked against the local executed copies.
+- Validator unit tests: 6/6 passed.
+- `synthea_sample_data_fhir_latest.zip`: 24,052,464 bytes; SHA-256 `66141b772671452f590f9b7bb999eb201f1f16beb94a84ab0885ed723b36b315`; 114 bundles; 98,573 resources; 112 Patients; 5,087 Encounters; 34,024 Observations; 9,281 DiagnosticReports; 0 errors; 0 warnings.
+- `synthea_sample_data_fhir_r4_nov2021(1).zip`: 94,887,125 bytes; SHA-256 `6d3c5433bcae4791bc5c30469d1445b430fb4894d5c13bda15fee0584bbd7778`; 557 bundles; 409,973 resources; 555 Patients; 27,812 Encounters; 131,703 Observations; 45,020 DiagnosticReports; 0 errors; 0 warnings.
+- Combined result: 671 bundles; 508,546 resources; 667 Patients; 32,899 Encounters; 165,727 Observations; 54,301 DiagnosticReports; 0 errors; 0 warnings.
+- Both archive checksums match `test-data/synthea/SHA256SUMS` on the existing data-support branch. Validation was read-only; no import or database operation occurred.
+
+### Remaining release blockers
+- PR #100 (Bioinformatics/AMR integration) remains open and GitHub reports merge conflicts. Do not merge until its overlapping frontend, backend, workflow, test and migration changes are reconciled semantically. The PR still contains additional worker/pipeline files not present in unified staging.
+- The permanent Netlify branch deployment has been configured and a JLIGHT login page was confirmed in the owner's signed-in browser. However, the project visibility settings observed were Private for production and deploy previews; approved external tester access and the intended production-only SSO context have not been verified. Do not make the project public.
+- Render deployment of merge commit `797477e` reached `live`. The latest authenticated health payload and hosted CORS preflight still require direct hosted verification.
+- The hosted Netlify-to-Render browser walkthrough remains outstanding. The earlier local-browser and live staging database evidence is retained but does not substitute for hosted URL acceptance.
+- The three reserved HTTP 503 endpoints remain deliberately fail-closed pending the existing unused-caller disposition; do not enable them without a separate scoped security design.
+
+**Current decision:** staging has additional verified CORS, workspace-security, CI and Synthea evidence, but is still **NOT READY FOR FINAL STAGING SIGN-OFF** until PR #100 is reconciled, Netlify tester access is correctly configured, and the hosted frontend-to-backend browser acceptance passes. Production remains unchanged.
