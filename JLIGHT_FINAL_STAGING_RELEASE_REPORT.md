@@ -9,7 +9,7 @@
 
 The staging application-code repairs have been published, Render has deployed the staging branch successfully, and the CI gates for safe regression, Bioinformatics patient-link tests and authenticated Supabase RLS have passed. The authenticated backend verification also established that the core staging workspace, Patient Journey and canonical Bioinformatics paths work and preserve tenant boundaries.
 
-JLIGHT is **not yet a fully accepted staging release**. The permanent Netlify branch deployment is not configured (the intended staging URL returned 404), the authenticated end-to-end browser walkthrough has not been completed, and validation of the two original Synthea archives is blocked because the ZIP files are unavailable. The three fail-closed HTTP 503 endpoints listed below also remain an explicit API disposition item.
+JLIGHT is **not yet a fully accepted staging release**. The two original Synthea archives have now passed the existing read-only validator. The permanent Netlify branch deployment is still not configured (the intended staging URL returned 404), the authenticated end-to-end browser walkthrough has not been completed, and the three fail-closed HTTP 503 endpoints listed below still need a final product/API disposition.
 
 No production promotion is recommended.
 
@@ -97,24 +97,35 @@ Once the permanent staging frontend is deployed and the browser session is avail
 
 ## 9. Synthea archive validation
 
-**Status: BLOCKED — original source archives missing.**
+**Status: PASS — both original source archives were found, integrity-checked and processed by the existing repository validator on 25 December 2026.**
 
-The following expected source files were not present in the repository/release assets or available upload at the last check:
+The exact canonical files were selected from the controlled file library (not the numbered duplicate uploads). Their byte sizes and SHA-256 checksums match the source manifest on `data/synthea-fixtures-20261119`. ZIP integrity tests passed.
 
-- `synthea_sample_data_fhir_latest.zip`
-- `synthea_sample_data_fhir_r4_nov2021(1).zip`
+| Archive | Size | SHA-256 | Bundles | Resources | Parse errors | Warnings |
+|---|---:|---|---:|---:|---:|---:|
+| `synthea_sample_data_fhir_latest.zip` | 24,052,464 bytes | `66141b772671452f590f9b7bb999eb201f1f16beb94a84ab0885ed723b36b315` | 114 | 98,573 | 0 | 0 |
+| `synthea_sample_data_fhir_r4_nov2021(1).zip` | 94,887,125 bytes | `6d3c5433bcae4791bc5c30469d1445b430fb4894d5c13bda15fee0584bbd7778` | 557 | 409,973 | 0 | 0 |
+| **Total** | — | — | **671** | **508,546** | **0** | **0** |
 
-The safe-regression workflow's synthetic-fixture tests for the validator passed. That is a test of the validator, not validation of these two real archives. Supply the original ZIPs as GitHub Release assets or attach them for inspection. Then run the validator and retain the full JSON report, including bundle/resource counts, checksum, parsing errors and warnings. **Do not import the dataset and do not create a database migration for Synthea.**
+Key resource totals across both archives: 667 Patients, 32,899 Encounters, 165,727 Observations and 54,301 DiagnosticReports.
+
+The existing read-only validator `jlight-backend/scripts/validate_synthea_archive.py` was run against both exact archive files. The November 2021 ZIP has one explicit directory entry in addition to its 557 non-directory entries; the validator intentionally excludes directory entries. No source ZIP was committed to Git, no database was contacted, and no records were imported.
+
+The full JSON and Markdown results, plus checksums for both source archives and the generated reports, are stored on the dedicated data-support branch (not the app deploy branch):
+- [Synthea validation report](https://github.com/Fiadatumelo/jlight-health/blob/data/synthea-fixtures-20261119/test-data/synthea/validation-results/jlight-synthea-validation-report.md)
+- [Full validator JSON](https://github.com/Fiadatumelo/jlight-health/blob/data/synthea-fixtures-20261119/test-data/synthea/validation-results/jlight-synthea-validation-report.json)
+- Data-support evidence commit: `cfc0d049b729a0defd0beb94284e165fc269f82b`
+
+This is structural FHIR JSON/Bundle archive validation only. It is not clinical validation, regulatory approval, validation against South African real-world patient data or proof of conformance to every FHIR profile/business rule.
 
 ## 10. Remaining owner actions
 
 1. Configure the existing Netlify site's permanent branch deploy for `staging/unified-main-20261101`, keeping production SSO intact.
 2. Restore/fund the browser-automation wallet or use an owner-authorised browser session to complete the authenticated cross-module walkthrough; obtain a fresh OTP through the sign-in flow when required.
-3. Supply both exact Synthea ZIP archives so their separate validation gate can run. Until then, keep it BLOCKED.
-4. Decide whether the three HTTP 503 endpoints need organisation-scoped implementation or are intentionally outside the active UI; do not weaken authorization.
+3. Decide whether the three HTTP 503 endpoints need organisation-scoped implementation or are intentionally outside the active UI; do not weaken authorization.
 
 ## 11. Production protection and final release decision
 
 The production branch remained `main @ 2e2c25aedc7f1d47af0592afaed7ae4bdfcc77b6`. No production database write, migration, schema change, configuration weakening, SSO removal, staging-to-production routing or promotion was performed.
 
-**Decision:** staging code and tested backend workflows pass, but the complete integrated staging release is **NOT READY FOR SIGN-OFF** until the Netlify frontend and authenticated browser acceptance gates are complete. The Synthea archive gate remains separately blocked by the missing original ZIP files. No production release is authorised by this report.
+**Decision:** staging code, backend workflows and Synthea archive validation pass, but the complete integrated staging release is **NOT READY FOR SIGN-OFF** until the permanent Netlify frontend and authenticated browser acceptance gates are complete and the three HTTP 503 endpoints have an accepted disposition. No production release is authorised by this report.

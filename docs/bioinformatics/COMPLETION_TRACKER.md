@@ -120,7 +120,7 @@ This section is the current release-state record. It supersedes earlier pending 
 - Staging database AMR source-evidence migration `20261113185500_bioinformatics_amr_source_evidence.sql` was already recorded as applied in staging migration history during the authenticated verification. The four nullable AMR evidence columns were confirmed. No migration was run as part of this final execution.
 - `/api/cards`, `/api/cards/acknowledge` and `/api/audit` each returned HTTP 503 with an explicit fail-closed “organisation-scoped permissions are not configured” response. The inspected frontend does not call these endpoints. They remain an API integration/disposition item; do not weaken access controls just to turn these into HTTP 200.
 
-### Gates still blocked — not accepted as complete
+### Gates still open — not accepted as complete
 
 - [ ] Permanent Netlify branch deployment for `staging/unified-main-20261101`. The intended URL `https://staging-unified-main-20261101--jlight-health.netlify.app` returned HTTP 404 in the latest available check. The Netlify owner dashboard could not be inspected/configured in this session because the browser automation wallet had insufficient funds; no Netlify changes were made.
 - [ ] Full authenticated cross-module browser acceptance across Hospital, Laboratory, Bioinformatics, Patient Journey, Clinical Trials, JC Intelligence and Interoperability. Backend checks are not a substitute for this browser walkthrough. An OTP was issued during the prior attempt, but the available logs do not show completion; do not reuse that code.
@@ -134,4 +134,4 @@ This section is the current release-state record. It supersedes earlier pending 
 
 ### Current release decision
 
-**Staging code and backend CI: PASS. Full staging release acceptance: NOT YET PASSED.** Do not recommend sign-off or production promotion until the permanent Netlify staging frontend is available, the authenticated cross-module browser walkthrough passes, and the missing-archive Synthea gate is explicitly resolved or owner-accepted as a separate blocked data-validation gate. The three HTTP 503 endpoint dispositions must also be recorded before claiming complete API coverage.
+**Staging code, tested backend CI and Synthea archive validation: PASS. Full staging release acceptance: NOT YET PASSED.** Do not recommend sign-off or production promotion until the permanent Netlify staging frontend is available, the authenticated cross-module browser walkthrough passes, and the three HTTP 503 endpoint dispositions are recorded. Synthea archive validation is complete and evidence is retained on the separate data-support branch.
