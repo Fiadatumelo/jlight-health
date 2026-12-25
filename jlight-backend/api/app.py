@@ -45,7 +45,7 @@ CORS(app, origins=[
     "https://jlight-health.co.za",
     "https://www.jlight-health.co.za",
     "https://staging-unified-main-20261101--jlight-health.netlify.app",
-    r"^https://[a-z0-9-]+--jlight-health\\.netlify\\.app$",
+    r"^https://[a-z0-9-]+--jlight-health\.netlify\.app$",
     "http://localhost:3000",
     "http://localhost:5000",
     "http://127.0.0.1:5500",  # VS Code Live Server
