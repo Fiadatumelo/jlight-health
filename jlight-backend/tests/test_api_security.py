@@ -198,3 +198,41 @@ def test_protected_route_rejects_empty_bearer_token():
     client = app.test_client()
     response = client.get("/api/audit", headers={"Authorization": "Bearer "})
     assert response.status_code == 401
+
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "https://staging-unified-main-20261101--jlight-health.netlify.app",
+        "https://deploy-preview-123--jlight-health.netlify.app",
+    ],
+)
+def test_cors_allows_approved_staging_frontends(origin):
+    response = app.test_client().options(
+        "/api/health",
+        headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": "authorization,content-type",
+        },
+    )
+    assert response.headers.get("Access-Control-Allow-Origin") == origin
+
+
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "https://untrusted.example",
+        "https://jlight-health.netlify.app.untrusted.example",
+        "https://deploy-preview-123--another-site.netlify.app",
+    ],
+)
+def test_cors_rejects_unapproved_frontend_origins(origin):
+    response = app.test_client().options(
+        "/api/health",
+        headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": "authorization,content-type",
+        },
+    )
+    assert response.headers.get("Access-Control-Allow-Origin") is None
