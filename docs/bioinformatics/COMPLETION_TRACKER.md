@@ -134,4 +134,9 @@ This section is the current release-state record. It supersedes earlier pending 
 
 ### Current release decision
 
-**Staging code, tested backend CI and Synthea archive validation: PASS. Full staging release acceptance: NOT YET PASSED.** Do not recommend sign-off or production promotion until the permanent Netlify staging frontend is available, the authenticated cross-module browser walkthrough passes, and the three HTTP 503 endpoint dispositions are recorded. Synthea archive validation is complete and evidence is retained on the separate data-support branch.
+**Staging code, tested backend CI and Synthea archive validation: PASS. The three inactive HTTP 503 endpoints are explicitly dispositioned and are not part of the current frontend scope. Full staging release acceptance: NOT YET PASSED.** Do not recommend sign-off or production promotion until the permanent Netlify staging frontend is available and the authenticated cross-module browser walkthrough passes. Synthea archive validation is complete and evidence is retained on the separate data-support branch.
+
+
+### HTTP 503 route disposition — 25 December 2026
+
+The three routes `/api/cards`, `/api/cards/acknowledge` and `/api/audit` were re-inspected in the staging source. Their handlers are authenticated fail-closed stubs, with no route-level persistence or tenant/workspace scope. A search of all frontend source files returned no call sites. They are reserved/inactive endpoints for this release; leave them disabled. A separate CSV analysis `log_audit()` call writes non-identifying metrics with organisation/user context in its detail payload and is not a call to `GET /api/audit`. No code change was made to these routes. Future activation requires a separately scoped permission and RLS/persistence implementation.

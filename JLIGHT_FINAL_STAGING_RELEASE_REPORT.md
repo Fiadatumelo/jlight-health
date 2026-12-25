@@ -9,7 +9,7 @@
 
 The staging application-code repairs have been published, Render has deployed the staging branch successfully, and the CI gates for safe regression, Bioinformatics patient-link tests and authenticated Supabase RLS have passed. The authenticated backend verification also established that the core staging workspace, Patient Journey and canonical Bioinformatics paths work and preserve tenant boundaries.
 
-JLIGHT is **not yet a fully accepted staging release**. The two original Synthea archives have now passed the existing read-only validator. The permanent Netlify branch deployment is still not configured (the intended staging URL returned 404), the authenticated end-to-end browser walkthrough has not been completed, and the three fail-closed HTTP 503 endpoints listed below still need a final product/API disposition.
+JLIGHT is **not yet a fully accepted staging release**. Both original Synthea archives passed the existing read-only validator, and the three HTTP 503 endpoints have been inspected and explicitly classified as reserved, inactive, fail-closed stubs with no frontend callers. The remaining staging acceptance blockers are the permanent Netlify branch deployment and authenticated cross-module browser walkthrough.
 
 No production promotion is recommended.
 
@@ -68,13 +68,19 @@ The staging migration history showed `20261113185500_bioinformatics_amr_source_e
 
 ## 6. HTTP 503 endpoint disposition
 
-The following staging endpoints returned HTTP 503 with an explicit fail-closed response that organisation-scoped permissions are unavailable:
+**Disposition: RESERVED / NOT ACTIVE IN THE CURRENT STAGING FRONTEND. Not a blocker for current UI acceptance.**
 
-1. `GET /api/cards`
-2. `POST /api/cards/acknowledge`
-3. `GET /api/audit`
+A focused source inspection was completed on the staging branch:
 
-The inspected frontend path does not call these endpoints. Their response is a documented integration gap, not evidence that access control should be bypassed. Keep the permission controls fail-closed; either implement and test the required organisation-scoped authorization or record an explicit product decision to leave these endpoints unavailable.
+- The complete frontend source set (`index.html` plus the frontend-related source paths in the repository tree) was searched for `/api/cards`, `/api/cards/acknowledge` and `/api/audit`. No frontend call sites were found.
+- In `jlight-backend/api/app.py`, each route handler is explicitly a fail-closed stub protected by `@require_auth`:
+  - `GET /api/cards` returns HTTP 503 until decision-card reads have organisation-scoped permissions.
+  - `POST /api/cards/acknowledge` returns HTTP 503 until decision-card writes have organisation-scoped permissions.
+  - `GET /api/audit` returns HTTP 503 until audit-log reads have organisation-scoped permissions.
+- Those three handlers perform no database read or write and contain no tenant/workspace authorisation or persistence implementation. They are reserved routes, not functional active endpoints.
+- A separate `log_audit()` helper is called by the authenticated CSV analysis flow to write non-identifying metrics, with `organisation_id` and `user_id` metadata in its details. That is distinct from the disabled `GET /api/audit` route; the latter has no frontend caller.
+
+**Release disposition:** retain all three routes fail-closed and leave them out of the current active frontend scope. Do not enable them or weaken authorisation to make the HTTP 503 responses disappear. If Decision Cards or an Audit Log UI is introduced later, implement dedicated organisation/workspace-scoped read/write permission checks, database/RLS enforcement and persistence tests before enabling the endpoints. No endpoint implementation changes were made in this release pass.
 
 ## 7. Netlify staging frontend
 
@@ -122,10 +128,10 @@ This is structural FHIR JSON/Bundle archive validation only. It is not clinical 
 
 1. Configure the existing Netlify site's permanent branch deploy for `staging/unified-main-20261101`, keeping production SSO intact.
 2. Restore/fund the browser-automation wallet or use an owner-authorised browser session to complete the authenticated cross-module walkthrough; obtain a fresh OTP through the sign-in flow when required.
-3. Decide whether the three HTTP 503 endpoints need organisation-scoped implementation or are intentionally outside the active UI; do not weaken authorization.
+3. No owner action is required for the three reserved HTTP 503 endpoints for this release: they have no active frontend callers and remain safely disabled. Treat scoped implementation as a separate future feature requirement.
 
 ## 11. Production protection and final release decision
 
 The production branch remained `main @ 2e2c25aedc7f1d47af0592afaed7ae4bdfcc77b6`. No production database write, migration, schema change, configuration weakening, SSO removal, staging-to-production routing or promotion was performed.
 
-**Decision:** staging code, backend workflows and Synthea archive validation pass, but the complete integrated staging release is **NOT READY FOR SIGN-OFF** until the permanent Netlify frontend and authenticated browser acceptance gates are complete and the three HTTP 503 endpoints have an accepted disposition. No production release is authorised by this report.
+**Decision:** staging code, tested backend workflows and Synthea archive validation pass. The three inactive API stubs have an explicit safe disposition and do not block the current frontend scope. The complete integrated staging release is **NOT READY FOR SIGN-OFF** until the permanent Netlify staging frontend is accessible and the authenticated cross-module browser acceptance walkthrough passes. No production release is authorised by this report.
