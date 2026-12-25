@@ -1,6 +1,7 @@
 name: JLIGHT safe regression checks
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "index.html"
@@ -9,7 +10,7 @@ on:
       - "validation/tbprofiler/**"
       - ".github/workflows/jlight-safe-regression.yml"
   push:
-    branches: ["main", "feature/bioinformatics-integration"]
+    branches: ["main", "staging/unified-main-20261101"]
     paths:
       - "index.html"
       - "jlight-backend/**"
@@ -74,3 +75,6 @@ jobs:
       - name: Test verified patient-journey reconciliation
         working-directory: jlight-backend
         run: python -m unittest tests.test_patient_journey_reconciliation
+      - name: Test Synthea archive validator without importing data
+        working-directory: jlight-backend
+        run: python -m pytest tests/test_validate_synthea_archive.py -q

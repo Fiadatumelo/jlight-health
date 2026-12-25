@@ -2193,7 +2193,8 @@ async function jlightCanonicalApiRequest(path, method, payload) {
   if (sessionError) throw sessionError
   if (!session || !session.access_token) throw new Error('A verified sign-in session is required.')
   if (!STATE.orgId || STATE.orgId === 'default') throw new Error('Select an active organisation first.')
-  const baseUrl = String((window.JLIGHT_CONFIG && window.JLIGHT_CONFIG.apiBaseUrl) || window.JLIGHT_API_BASE_URL || 'https://jlight-backend-staging.onrender.com').replace(/\/+$/, '')
+  const baseUrl = resolveJlightApiBase()
+  if (!baseUrl) throw new Error('No approved application API is bound to this host. Access stays closed.')
   const response = await fetch(baseUrl + path, {
     method: method || 'POST',
     headers: {

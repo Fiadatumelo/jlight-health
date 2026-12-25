@@ -54,3 +54,33 @@ JLIGHT's approved architecture treats specialist bioinformatics tools such as TB
 - No database migration or staging data mutation without explicit release review; the AMR extension migration is committed to the feature branch only and is not applied to staging or production.
 - Preserve existing branches, worktrees, PRs, backups and completed work.
 - Do not add a new workflow engine or recreate primary sequencing analysis inside JLIGHT.
+
+
+---
+
+## Authenticated staging verification update — 25 December 2026
+
+This dated update supersedes earlier pending-state statements above where they conflict with the later authenticated staging evidence. It does not erase the historical investigation record.
+
+### Confirmed staging results
+
+- The canonical staging target remains `staging/unified-main-20261101`, based on `306fd594e3686ae86e621d735bfebde15ea66568` before this release-repair commit. Production `main` remains `2e2c25aedc7f1d47af0592afaed7ae4bdfcc77b6`.
+- The staging Render service is configured to deploy from `staging/unified-main-20261101` with commit-triggered auto-deploy. Its latest live deployment at the checkpoint used `306fd594e3686ae86e621d735bfebde15ea66568`.
+- The staging backend health endpoint returned HTTP 200 with API, Bioinformatics engine, ML engine and database all healthy.
+- The Priority-1 SQL assertion suite passed 3/3 and the authenticated RLS suite passed 20/20 during the authenticated staging verification. Preserve those results; do not rerun without a change or a reason.
+- Authenticated workspace checks confirmed Hospital, Laboratory and Bioinformatics access for the synthetic test organisation. Clinical Trials remained denied for the test member, as expected.
+- Patient Journey and Intelligence summary returned HTTP 200 for the authorised workspace.
+- Canonical TBProfiler import, readback, idempotent retry and provenance visibility in Patient Journey were verified. Numeric confidence remained numeric; source confidence, drug, mutation, annotation source and database version were retained. Conflicting patient linking failed closed.
+- The `/api/cards`, `/api/cards/acknowledge` and `/api/audit` endpoints returned HTTP 503 with an explicit fail-closed unavailable-permissions response. The browser frontend did not call these endpoints in the inspected flow. Do not weaken their permission checks to make them return success; keep this as a documented API disposition/open integration item.
+- Clinical Trials intelligence summary returned HTTP 403 for the workspace without the relevant entitlement, as expected.
+
+### Release gates still open
+
+- The staging Netlify branch deploy is not configured. The intended staging URL returned HTTP 404 at the checkpoint. The production frontend remains SSO-protected.
+- The authenticated cross-module browser walkthrough is not complete. An OTP was issued during the attempt, but the available execution log does not contain a completed browser acceptance result. Do not mark this gate passed.
+- The two original Synthea archives remain unavailable: `synthea_sample_data_fhir_latest.zip` and `synthea_sample_data_fhir_r4_nov2021(1).zip`. Archive validation is a separate BLOCKED data-dependent gate; validator unit tests do not substitute for validation of those archives.
+- GitHub CI must run against the newly published staging commit after these workflow changes. Record actual run IDs and outcomes in the final release report.
+
+### Production protection
+
+No production database write, production migration, production schema/configuration change, production SSO weakening, or staging-to-production promotion was performed. The production branch and database remain outside this staging-only change.

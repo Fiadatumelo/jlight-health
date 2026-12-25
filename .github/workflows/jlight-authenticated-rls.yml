@@ -3,7 +3,7 @@ name: JLIGHT authenticated Supabase RLS release gates
 on:
   workflow_dispatch:
   push:
-    branches: [release/jlight-staging-unified-20261029]
+    branches: [staging/unified-main-20261101]
     paths:
       - "jlight-backend/tests/test_authenticated_supabase_rls.py"
       - ".github/workflows/jlight-authenticated-rls.yml"
@@ -60,4 +60,4 @@ jobs:
       - name: Run authenticated tenant, patient-match, report-permission and trial-isolation tests
         run: python -m unittest discover -s jlight-backend/tests -p "test_authenticated_supabase_rls.py" -v
 
-# Staging-only RLS gate; triggered by release-branch push for credential validation.
+# Staging-only RLS gate; triggered by the unified staging-branch push for credential validation.

@@ -385,4 +385,14 @@ require(html.count("resolveJlightApiBase();") >= 3,
 require("No approved application API is bound to this host." in html,
         "An unresolvable API environment must fail closed instead of silently calling one backend")
 
+# Canonical patient and Bioinformatics writes must use the environment resolver and fail closed.
+canonical_request_start = html.index("async function jlightCanonicalApiRequest(")
+canonical_request_end = html.index("\\n}", canonical_request_start)
+canonical_request = html[canonical_request_start:canonical_request_end]
+require("const baseUrl = resolveJlightApiBase()" in canonical_request and
+        "No approved application API is bound to this host. Access stays closed." in canonical_request,
+        "Canonical patient and Bioinformatics writes must use the approved host resolver and fail closed")
+require("jlight-backend-staging.onrender.com" not in canonical_request,
+        "Canonical patient and Bioinformatics writes must not carry a hardcoded staging fallback")
+
 print("JLIGHT frontend contract checks passed.")

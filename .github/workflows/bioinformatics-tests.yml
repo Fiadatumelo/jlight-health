@@ -1,6 +1,7 @@
 name: JLIGHT Bioinformatics patient-link tests
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "index.html"
@@ -8,7 +9,7 @@ on:
       - "jlight-backend/tests/test_canonical_patient_bioinformatics_connection.py"
       - ".github/workflows/bioinformatics-tests.yml"
   push:
-    branches: ["main"]
+    branches: ["main", "staging/unified-main-20261101"]
     paths:
       - "index.html"
       - "jlight-backend/api/app.py"
