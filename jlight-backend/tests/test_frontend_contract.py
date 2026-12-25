@@ -387,7 +387,7 @@ require("No approved application API is bound to this host." in html,
 
 # Canonical patient and Bioinformatics writes must use the environment resolver and fail closed.
 canonical_request_start = html.index("async function jlightCanonicalApiRequest(")
-canonical_request_end = html.index("\\n}", canonical_request_start)
+canonical_request_end = html.index("\n}", canonical_request_start)
 canonical_request = html[canonical_request_start:canonical_request_end]
 require("const baseUrl = resolveJlightApiBase()" in canonical_request and
         "No approved application API is bound to this host. Access stays closed." in canonical_request,
