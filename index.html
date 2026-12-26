@@ -2248,7 +2248,7 @@ async function linkTBProfilerRunToPatient(record, patientId) {
       database_version:String(record.databaseVersion || ''),
       qc:{
         status:String(record.qualityStatus || record.tbProfiler?.qc?.status || 'not_reported'),
-        coverageMean:record.tbProfiler?.qc?.meanDepth ?? null,
+        coverageMean:record.tbProfiler?.qc?.coverageMean ?? record.tbProfiler?.qc?.meanDepth ?? null,
         mappingRate:record.tbProfiler?.qc?.pctReadsMapped ?? null,
         qScore:record.tbProfiler?.qc?.qScore ?? null,
         dupRate:record.tbProfiler?.qc?.dupRate ?? null,
@@ -2256,7 +2256,7 @@ async function linkTBProfilerRunToPatient(record, patientId) {
         contamination:record.tbProfiler?.qc?.contamination ?? null
       },
       amr:(record.tbProfiler?.resistanceEvidence || []).map(x=>({
-        gene:x.gene,antibioticClass:x.antibioticClass || x.drugClass || null,confidence:x.confidence,resistanceLevel:x.resistanceLevel || x.interpretation || 'reported',
+        gene:x.gene,antibioticClass:x.antibioticClass || x.drugClass || null,drug:x.drug || null,mutation:x.mutation || null,annotationSource:x.source || x.annotationSource || null,sourceConfidence:x.confidence || null,confidence:x.confidence,resistanceLevel:x.resistanceLevel || x.interpretation || 'reported',
         databaseVersion:record.databaseVersion || ''
       }))
     })
@@ -2989,6 +2989,54 @@ function handleTBProfilerJsonFile(event) {
   reader.readAsText(file)
 }
 
+async function persistTBProfilerCanonicalRecords(records) {
+  try {
+    if (String(MODE.organisationType || '').toLowerCase() !== 'bioinformatics') throw new Error('Select the authorised Bioinformatics workspace.')
+    for (const original of records) {
+      const record = hydrateTBProfilerRecord(original)
+      if (String(record.orgId || '') !== String(STATE.orgId || '')) throw new Error('Import organisation does not match the active workspace.')
+      const runKey = String(record.sampleId || record.sourceRecordId || '')
+      if (!runKey) throw new Error('A source run identifier is required.')
+      const qc = record.tbProfiler?.qc || {}
+      const canonical = await jlightCanonicalApiRequest('/api/bioinformatics/runs/upsert', 'POST', {
+        run_id: runKey, accession_no: runKey,
+        analysis_type: String(record.analysisType || 'TBProfiler'),
+        pipeline: String(record.pipelineName || 'TBProfiler'),
+        pipeline_version: String(record.pipelineVersion || ''),
+        database_version: String(record.databaseVersion || ''),
+        stage: String(record.status || 'completed'),
+        // Imports never supply patient_id. A sample accession is not patient identity.
+        qc: {status: String(record.qualityStatus || qc.status || 'not_reported'),
+          coverageMean: qc.coverageMean ?? qc.meanDepth ?? null,
+          mappingRate: qc.pctReadsMapped ?? null, qScore: qc.qScore ?? null,
+          dupRate: qc.dupRate ?? null, gcContent: qc.gcContent ?? null,
+          contamination: qc.contamination ?? null},
+        amr: (record.tbProfiler?.resistanceEvidence || []).map(x => ({
+          gene: x.gene, antibioticClass: x.antibioticClass || x.drugClass || null,
+          drug: x.drug || null, mutation: x.mutation || null,
+          annotationSource: x.source || x.annotationSource || null,
+          sourceConfidence: x.confidence || null,
+          confidence: x.confidence, resistanceLevel: x.resistanceLevel || x.interpretation || 'reported',
+          databaseVersion: record.databaseVersion || ''
+        }))
+      })
+      const saved = canonical.run
+      const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+      if (!saved || !uuid.test(String(canonical.canonical_run_id || '')) ||
+          !uuid.test(String(canonical.canonical_accession_id || '')) ||
+          saved.id !== canonical.canonical_run_id || saved.accession_id !== canonical.canonical_accession_id ||
+          saved.run_id !== runKey) throw new Error('The API did not confirm the expected canonical run and accession.')
+      original.canonicalRunId = canonical.canonical_run_id
+      original.canonicalAccessionId = canonical.canonical_accession_id
+      original.patientLinkStatus = 'not linked'
+      // This acknowledgement never authorises a patient link or a cached report.
+    }
+    return {ok: true}
+  } catch (e) {
+    return {ok: false, reason: e && e.message ? e.message : 'Canonical Bioinformatics save is not confirmed. Check API configuration, session, permissions and connectivity; retry before relying on this result.'}
+  }
+}
+
 async function commitTBProfilerJson() {
   const records=TB_PROFILER_IMPORT_PREVIEW
   const preview=document.getElementById('tb-profiler-preview')
@@ -3008,81 +3056,37 @@ async function commitTBProfilerJson() {
   STATE.bioRuns=next
   let sync={ok:false,reason:'offline'}
   if(MODE.isOnline) {
-    try {
-      for (const record of imported) {
-        const canonical = await jlightCanonicalApiRequest('/api/bioinformatics/runs/upsert', 'POST', {
-          run_id:String(record.sampleId || record.sourceRecordId),
-          accession_no:String(record.sampleId || record.sourceRecordId),
-          analysis_type:String(record.analysisType || 'TBProfiler'),
-          pipeline:String(record.pipelineName || 'TBProfiler'),
-          pipeline_version:String(record.pipelineVersion || ''),
-          database_version:String(record.databaseVersion || ''),
-          stage:'completed',
-          qc:{
-            status:String(record.qualityStatus || record.tbProfiler?.qc?.status || 'not_reported'),
-            coverageMean:record.tbProfiler?.qc?.meanDepth ?? null,
-            mappingRate:record.tbProfiler?.qc?.pctReadsMapped ?? null,
-            qScore:record.tbProfiler?.qc?.qScore ?? null,
-            dupRate:record.tbProfiler?.qc?.dupRate ?? null,
-            gcContent:record.tbProfiler?.qc?.gcContent ?? null,
-            contamination:record.tbProfiler?.qc?.contamination ?? null
-          },
-          amr:(record.tbProfiler?.resistanceEvidence || []).map(x=>({
-            gene:x.gene,antibioticClass:x.antibioticClass || x.drugClass || null,drug:x.drug || null,mutation:x.mutation || null,annotationSource:x.source || null,sourceConfidence:x.confidence || null,confidence:x.confidence,resistanceLevel:x.resistanceLevel || x.interpretation || 'reported',
-            databaseVersion:record.databaseVersion || ''
-          }))
-        })
-        record.canonicalRunId = canonical.canonical_run_id
-        record.canonicalAccessionId = canonical.canonical_accession_id
-        record.patientLinkStatus = 'not linked'
-      }
-      sync=await syncDomainToBackend('bioRuns',imported)
-    } catch (e) {
-      window._tbProfilerPendingSync=imported
-      if(preview)preview.innerHTML='<div class="source-import-result error"><strong>Canonical Bioinformatics save failed</strong><p>'+esc(e.message||'The run was not confirmed in the canonical registry.')+'</p></div>'
-      return
-    }
+    sync=await persistTBProfilerCanonicalRecords(imported)
+    if(sync.ok) sync=await syncDomainToBackend('bioRuns',imported)
   }
   if(MODE.isOnline&&!sync.ok){
     window._tbProfilerPendingSync=imported
-    if(preview)preview.innerHTML='<div class="source-import-result error"><strong>Cloud sync not confirmed</strong><p>Local cache saved; retry cloud sync before relying on the server copy.</p><button class="btn btn-primary" onclick="retryTBProfilerCloudSync()">Retry cloud sync</button></div>'
+    if(preview)preview.innerHTML='<div class="source-import-result error"><strong>Cloud sync not confirmed</strong><p>'+esc(sync.reason || 'The workspace copy was not saved.')+' Local cache retained.</p><button class="btn btn-primary" onclick="retryTBProfilerCloudSync()">Retry cloud sync</button></div>'
     return
   }
-  await audit('TBProfiler result imported',imported.length+' profile(s); '+TB_PROFILER_IMPORT_NAME+'; no patient identity linked.')
+  if (!MODE.isOnline) {
+    if(preview)preview.innerHTML='<div class="source-import-result error"><strong>Saved on this device only</strong><p>Cloud persistence is not confirmed. Sign in online and synchronise before using this result in an authoritative patient report.</p></div>'
+    return
+  }
+  await audit('TBProfiler canonical save acknowledged',imported.length+' profile(s); '+TB_PROFILER_IMPORT_NAME+'; independent retrieval and patient linking not verified.')
   TB_PROFILER_IMPORT_PREVIEW=null
-  if(preview)preview.innerHTML='<div class="source-import-result success"><strong>'+imported.length+' TB profile(s) imported</strong><p>Workspace sync confirmed. Open TB Intelligence to review compartments.</p><button class="btn btn-primary" onclick="goPage(\'tb\')">Open TB Intelligence</button></div>'
+  if(preview)preview.innerHTML='<div class="source-import-result success"><strong>Canonical save acknowledged</strong><p>'+imported.length+' run/accession response(s) verified; workspace copies saved. Independent retrieval, full evidence readback and patient linking are not verified. These cached results do not authorise Patient Journey reports.</p><button class="btn btn-primary" onclick="goPage(\'tb\')">Open TB Intelligence</button></div>'
   const button=document.getElementById('tb-profiler-import');if(button)button.disabled=true
   renderDashboard()
-  toast('TB profiles imported','External TBProfiler outputs imported; no sequence analysis or patient matching performed.','good')
+  toast('Canonical save acknowledged','Independent retrieval and patient linking are not verified.','warn')
 }
 
 async function retryTBProfilerCloudSync() {
   const pending=window._tbProfilerPendingSync||[]
   if(!pending.length||!MODE.isOnline){toast('No pending TB sync','No pending online import batch.','warn');return}
-  try {
-    for (const record of pending) {
-      if (record.canonicalRunId) continue
-      const canonical=await jlightCanonicalApiRequest('/api/bioinformatics/runs/upsert','POST',{
-        run_id:String(record.sampleId||record.sourceRecordId||record.id),
-        accession_no:String(record.sampleId||record.sourceRecordId||record.id),
-        analysis_type:String(record.analysisType||'TBProfiler'),
-        pipeline:String(record.pipelineName||'TBProfiler'),
-        pipeline_version:String(record.pipelineVersion||''),
-        database_version:String(record.databaseVersion||''),
-        stage:'completed',
-        qc:{status:String(record.qualityStatus||'not_reported'),coverageMean:record.tbProfiler?.qc?.meanDepth??null,mappingRate:record.tbProfiler?.qc?.pctReadsMapped??null},
-        amr:(record.tbProfiler?.resistanceEvidence||[]).map(x=>({gene:x.gene,antibioticClass:x.antibioticClass || x.drugClass || null,drug:x.drug || null,mutation:x.mutation || null,annotationSource:x.source || null,sourceConfidence:x.confidence || null,confidence:x.confidence,resistanceLevel:x.resistanceLevel || x.interpretation || 'reported',databaseVersion:record.databaseVersion||''}))
-      })
-      record.canonicalRunId=canonical.canonical_run_id
-      record.canonicalAccessionId=canonical.canonical_accession_id
-    }
-  } catch(e) { toast('Canonical sync failed',e.message||'Retry the import sync.','crit');return }
+  const canonical=await persistTBProfilerCanonicalRecords(pending)
+  if(!canonical.ok){toast('Canonical save failed',canonical.reason,'crit');return}
   const result=await syncDomainToBackend('bioRuns',pending)
   if(!result.ok){toast('Cloud sync failed',result.reason||'Check connectivity.','crit');return}
   window._tbProfilerPendingSync=null
-  await audit('TBProfiler cloud sync retried',pending.length+' profile(s) synchronised.')
+  await audit('TBProfiler canonical save retry acknowledged',pending.length+' run/accession responses verified; independent retrieval not verified.')
   const preview=document.getElementById('tb-profiler-preview')
-  if(preview)preview.innerHTML='<div class="source-import-result success"><strong>Cloud sync confirmed</strong><p>'+pending.length+' profile(s) synchronised.</p><button class="btn btn-primary" onclick="goPage(\'tb\')">Open TB Intelligence</button></div>'
+  if(preview)preview.innerHTML='<div class="source-import-result success"><strong>Canonical save acknowledged</strong><p>'+pending.length+' run/accession response(s) verified; workspace copies saved. Independent retrieval and patient linking are not verified. This is not an authoritative patient result.</p><button class="btn btn-primary" onclick="goPage(\'tb\')">Open TB Intelligence</button></div>'
 }
 
 function hydrateTBProfilerRecord(record) {

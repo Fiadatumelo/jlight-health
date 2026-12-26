@@ -5,6 +5,9 @@ on:
   pull_request:
     paths:
       - "index.html"
+      - "bioinformatics/**"
+      - "jlight-backend/tests/test_bioinformatics_amr_mapping.py"
+      - "jlight-backend/tests/test_bioinformatics_release_guards.py"
       - "jlight-backend/api/app.py"
       - "jlight-backend/tests/test_canonical_patient_bioinformatics_connection.py"
       - ".github/workflows/bioinformatics-tests.yml"
@@ -31,3 +34,9 @@ jobs:
           python-version: "3.11"
       - name: Test canonical patient and Bioinformatics connection
         run: python jlight-backend/tests/test_canonical_patient_bioinformatics_connection.py
+      - name: Test isolated TB FASTQ research pipeline
+        run: python -m unittest discover -s bioinformatics -p "test_*.py" -v
+      - name: Test Bioinformatics AMR evidence mapping
+        run: python jlight-backend/tests/test_bioinformatics_amr_mapping.py
+      - name: Test Bioinformatics and Patient Journey release guards
+        run: python jlight-backend/tests/test_bioinformatics_release_guards.py
