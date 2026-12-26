@@ -1,0 +1,89 @@
+name: JLIGHT staging hosted API smoke
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["staging/unified-main-20261101"]
+    paths:
+      - "jlight-backend/api/app.py"
+      - ".github/workflows/jlight-staging-hosted-smoke.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  hosted-staging-api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Verify staging API health, database, CORS and authentication
+        env:
+          JLIGHT_STAGING_API_BASE: https://jlight-backend-staging.onrender.com
+          JLIGHT_STAGING_ORIGIN: https://staging-unified-main-20261101--jlight-health.netlify.app
+        run: |
+          python - <<'PY'
+          import json
+          import time
+          import urllib.error
+          import urllib.request
+
+          base = "https://jlight-backend-staging.onrender.com"
+          staging_origin = "https://staging-unified-main-20261101--jlight-health.netlify.app"
+
+          def request(path, *, method="GET", headers=None, timeout=20):
+              req = urllib.request.Request(base + path, method=method, headers=headers or {})
+              try:
+                  with urllib.request.urlopen(req, timeout=timeout) as response:
+                      return response.status, dict(response.headers), response.read()
+              except urllib.error.HTTPError as exc:
+                  return exc.code, dict(exc.headers), exc.read()
+
+          # Render may be rebuilding on the same branch push. Wait for the
+          # health endpoint to return the expected database-backed service state.
+          last = None
+          for attempt in range(72):
+              try:
+                  status, headers, body = request("/api/health")
+                  payload = json.loads(body or b"{}")
+                  services = payload.get("services", {})
+                  if (status == 200 and payload.get("success") is True
+                          and services.get("api") == "ok"
+                          and services.get("database") == "ok"
+                          and services.get("bio_engine") == "ok"
+                          and services.get("ml_engine") == "ok"):
+                      print("PASS: staging API, database, Bioinformatics and ML health are ready.")
+                      break
+                  last = (status, services)
+              except Exception as exc:
+                  last = str(exc)
+              if attempt == 71:
+                  raise SystemExit(f"FAIL: staging health did not become fully healthy: {last}")
+              time.sleep(10)
+
+          def preflight(origin):
+              headers = {
+                  "Origin": origin,
+                  "Access-Control-Request-Method": "GET",
+                  "Access-Control-Request-Headers": "authorization,content-type",
+              }
+              status, response_headers, _ = request("/api/health", method="OPTIONS", headers=headers)
+              return status, response_headers
+
+          status, headers = preflight(staging_origin)
+          allowed = headers.get("Access-Control-Allow-Origin")
+          if status not in (200, 204) or allowed != staging_origin:
+              raise SystemExit(f"FAIL: staging CORS preflight rejected its approved origin: status={status}, allow_origin={allowed!r}")
+          print("PASS: permanent Netlify staging origin is allowed by the hosted API.")
+
+          status, headers = preflight("https://untrusted.example")
+          if headers.get("Access-Control-Allow-Origin") is not None:
+              raise SystemExit("FAIL: unapproved origin received Access-Control-Allow-Origin.")
+          print("PASS: unapproved external origin is not allowed.")
+
+          status, headers, body = request("/api/cards", headers={"Origin": staging_origin})
+          if status != 401:
+              raise SystemExit(f"FAIL: unauthenticated protected endpoint returned HTTP {status}, expected 401.")
+          if headers.get("Access-Control-Allow-Origin") != staging_origin:
+              raise SystemExit("FAIL: approved staging origin did not receive CORS headers on the protected response.")
+          print("PASS: protected API endpoint rejects missing bearer authentication (401).")
+          PY
