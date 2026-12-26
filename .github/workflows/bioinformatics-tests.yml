@@ -15,6 +15,9 @@ on:
     branches: ["main", "staging/unified-main-20261101"]
     paths:
       - "index.html"
+      - "bioinformatics/**"
+      - "jlight-backend/tests/test_bioinformatics_amr_mapping.py"
+      - "jlight-backend/tests/test_bioinformatics_release_guards.py"
       - "jlight-backend/api/app.py"
       - "jlight-backend/tests/test_canonical_patient_bioinformatics_connection.py"
       - ".github/workflows/bioinformatics-tests.yml"
