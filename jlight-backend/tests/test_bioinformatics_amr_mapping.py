@@ -93,9 +93,10 @@ class NumericConfidenceBehaviour(unittest.TestCase):
     def test_textual_confidence_is_never_written_to_the_numeric_column(self):
         # A non-numeric confidence such as "Assoc w R" must not be coerced into
         # the numeric column; it is preserved as textual source confidence.
+        self.assertIn('confidence = float(finding.get("confidence"))', API)
         self.assertIn("except (TypeError, ValueError):\n                        confidence = None", API)
         self.assertIn('str(finding.get("sourceConfidence") or "")', API)
-        self.assertIn("float(raw_confidence)", API)
+        self.assertNotIn("float(finding.get(\"sourceConfidence\"))", API)
 
 
 class AmrPayloadIntegrity(unittest.TestCase):
