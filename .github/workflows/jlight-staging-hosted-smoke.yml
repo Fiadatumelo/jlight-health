@@ -34,9 +34,9 @@ jobs:
               req = urllib.request.Request(base + path, method=method, headers=headers or {})
               try:
                   with urllib.request.urlopen(req, timeout=timeout) as response:
-                      return response.status, dict(response.headers), response.read()
+                      return response.status, response.headers, response.read()
               except urllib.error.HTTPError as exc:
-                  return exc.code, dict(exc.headers), exc.read()
+                  return exc.code, exc.headers, exc.read()
 
           # Render may be rebuilding on the same branch push. Wait for the
           # health endpoint to return the expected database-backed service state.
