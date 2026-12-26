@@ -178,3 +178,53 @@ This addendum supersedes earlier blocker statements where the current evidence b
 - The three reserved HTTP 503 endpoints remain deliberately fail-closed pending the existing unused-caller disposition; do not enable them without a separate scoped security design.
 
 **Current decision:** staging has additional verified CORS, workspace-security, CI and Synthea evidence, but is still **NOT READY FOR FINAL STAGING SIGN-OFF** until PR #100 is reconciled, Netlify tester access is correctly configured, and the hosted frontend-to-backend browser acceptance passes. Production remains unchanged.
+
+ 
+## Final integration execution addendum — 26 December 2026
+
+This addendum records the latest staging-only implementation and hosted verification. It supersedes earlier statements that the hosted API/CORS check was still outstanding, but it does not declare full staging acceptance.
+
+### Repository and production boundary
+- Staging head before this documentation update: `8fcfd6b1ff2743feb61906bb7ec8fdbd387c661a`.
+- Production `main`: `2e2c25aedc7f1d47af0592afaed7ae4bdfcc77b6`; it remains unchanged.
+- GitHub compare reports unified staging 47 commits ahead of `main` and 0 behind.
+- No production branch, service, database, configuration, SSO setting or deployment was changed.
+
+### Selective PR #100 Bioinformatics integration
+- PR #100 remains open and GitHub reports it is not mergeable as a whole; its source branch is significantly diverged from unified staging. It was not blindly merged.
+- The unique, current components required for the staging integration were selectively reconciled into unified staging:
+  - Isolated research-only TB FASTQ pipeline, pinned environment, worker Dockerfile and usage documentation.
+  - Worker unit tests and a worker-image build/security workflow.
+  - Canonical TBProfiler persistence helper with canonical run/accession UUID validation before compatibility sync.
+  - Patient-link and import/retry payload mapping now preserve drug, mutation, annotation source, textual source confidence and numeric confidence separately.
+  - Mean depth fallback uses the provided coverage mean contract; median depth is not substituted.
+  - Updated Bioinformatics tests and workflow paths.
+- The isolated worker is research/technical only. It is not wired to the JLIGHT UI, queue, private object store or hardened production worker service, and is not represented as a clinically validated or production sequencing service.
+- Latest Bioinformatics workflow: run `51929248253` on code commit `40a5d34a79b9b6c19332783da6753d68cf06058d`; passed. Its canonical-patient connection, 12 isolated worker tests, 13 AMR mapping tests and 11 Bioinformatics/Patient Journey release guards all passed.
+- Latest safe regression workflow: run `51929248242` on `40a5d34`; passed all job steps.
+- Worker image workflow: run `51928954174` on `b589272`; passed image build, non-root runtime, private data directory mode 0700 and no exposed ports.
+
+### Hosted staging API, database and CORS
+- Hosted smoke workflow: run `51929537384` on workflow-only commit `8fcfd6b1ff2743feb61906bb7ec8fdbd387c661a`; passed.
+- The hosted health endpoint returned HTTP 200 with API, database, Bioinformatics engine and ML engine all reporting `ok`.
+- The permanent staging Netlify origin passed the hosted CORS preflight.
+- An unapproved external origin did not receive `Access-Control-Allow-Origin`.
+- Unauthenticated `GET /api/cards` returned HTTP 401, preserving the fail-closed authentication boundary.
+- Render staging service remains attached to the unified staging branch. Latest application-code deployment is `40a5d34`, deployment `dep-dcnoln942hec73cegd8g`, status `live`. The later commits only updated workflows/release documentation, outside the Render service root.
+- This hosted smoke verifies the backend, CORS and authentication response. It is not a full browser sign-in or cross-module acceptance test.
+
+### Staging Supabase verification and migration caveat
+- Staging project `ampkysrzliwjtvbigsvu` reports `ACTIVE_HEALTHY`.
+- Read-only schema assertions pass: `jl_entries_jl_id_key` remains unique; workspace approval migration `20261117105025` is recorded; all four AMR evidence columns exist; all five core Bioinformatics tables have RLS enabled.
+- The workspace-approval migration source filename and applied version match.
+- **Migration-source parity is not fully reconciled for two earlier Bioinformatics migrations:** the live migration ledger records `20261109132502` for `bioinformatics_patient_identity_access` and `20261114095423` plus `20261114132711` for `bioinformatics_amr_source_evidence`. The current unified repository contains `20261108170100_bioinformatics_patient_identity_access.sql` and `20261113185500_bioinformatics_amr_source_evidence.sql`; no matching source files/history for the live ledger timestamps were found in the checked repository branches.
+- Resulting schema and RLS assertions pass, but the exact SQL-to-ledger provenance for those versions has not been established. No migration was reapplied, no migration ledger row was edited and no database schema was changed to conceal this difference. This remains a migration-reconciliation release caveat requiring owner/DBA review against the original applied migration artifacts.
+- Supabase security advisors also report existing warnings: leaked-password protection disabled, four RLS init-plan performance findings and 37 authenticated-executable SECURITY DEFINER function findings. These were not broadly altered; their intended RPC access must be reviewed individually rather than revoked indiscriminately.
+
+### Remaining sign-off blockers
+1. The complete PR #100 is still open/non-mergeable. Required unique worker and canonical AMR/persistence changes were selectively integrated and tested, but ancillary PR-only documentation/benchmark/schema-inspection artifacts were not wholesale copied.
+2. Netlify branch deploy exists and the owner previously confirmed the JLIGHT login page in an owner-signed-in browser. Project visibility was observed as Private for production and deploy previews. External tester access and the intended production-only SSO separation have not been independently verified. Do not make the whole site public.
+3. A full hosted browser walkthrough using a separate approved tester session has not been completed. The hosted backend smoke does not prove OTP, module navigation, real cross-module writes/readback, Patient Journey reports or Clinical Trials positive-path access.
+4. The TinyFish browser wallet remains below zero, so the authenticated browser session cannot currently be run.
+
+**Current decision:** the unified staging code has passed the current safe-regression and Bioinformatics workflows; the isolated worker image passed its build/security check; Render is live; and hosted API/CORS/auth smoke passed. However, **FINAL STAGING SIGN-OFF IS NOT GRANTED** until migration provenance is reconciled and Netlify tester access plus authenticated hosted browser acceptance are verified. No production promotion is authorised.

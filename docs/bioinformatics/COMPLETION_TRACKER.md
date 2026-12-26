@@ -152,3 +152,17 @@ The three routes `/api/cards`, `/api/cards/acknowledge` and `/api/audit` were re
 - PR #100 remains open and conflicted; reconcile its Bioinformatics/AMR worker, frontend, backend, test and migration differences before merging.
 - Netlify permanent branch deploy exists and owner-session page load was seen, but external tester access / production-only SSO separation is not yet verified. Render deployment `797477e` is live; hosted health payload and CORS preflight still require direct verification.
 - Overall staging sign-off remains open pending PR #100 reconciliation, external staging tester access and hosted cross-module browser acceptance. Production remains untouched.
+
+ 
+### Final integration execution update — 26 December 2026
+
+- Unified staging includes the selective PR #100 integration: isolated research-only TB FASTQ worker, pinned environment and Dockerfile, worker tests/build workflow, canonical persistence helper, and complete drug/mutation/annotation/textual-confidence mapping for TBProfiler AMR evidence. The worker is not connected to production or presented as a clinical service.
+- Bioinformatics workflow `51929248253` on `40a5d34` passed all steps, including canonical patient connection, 12 worker tests, 13 AMR tests and 11 release guards. Safe regression `51929248242` on `40a5d34` passed all steps. Worker image build/security run `51928954174` passed.
+- Hosted API smoke run `51929537384` passed on `8fcfd6b`: staging Render health showed API/database/Bioinformatics/ML all OK; the permanent Netlify staging origin passed CORS; an untrusted origin was rejected; protected `/api/cards` returned 401 without a bearer.
+- Render staging deployment `dep-dcnoln942hec73cegd8g` for application-code commit `40a5d34` is live. Later commits only changed CI workflow/release documentation.
+- Staging Supabase is ACTIVE_HEALTHY. Read-only assertions confirm the unique `jl_entries_jl_id_key`, workspace migration `20261117105025`, four AMR evidence columns and RLS enabled on five core Bioinformatics tables.
+- Outstanding migration provenance difference: DB ledger has Bioinformatics versions `20261109132502`, `20261114095423` and `20261114132711`; current Git source files use `20261108170100` and `20261113185500`. Schema checks pass but exact applied-SQL parity has not been proven. No migration was replayed or ledger edited. Owner/DBA review remains required.
+- Existing Supabase warnings remain: leaked-password protection disabled; four RLS init-plan performance warnings; 37 authenticated-executable SECURITY DEFINER function warnings requiring function-by-function review.
+- PR #100 remains open/non-mergeable as a whole; relevant unique components were selectively integrated rather than merging its stale overlapping full diff.
+- Netlify owner-session page load was previously observed; external tester access and production-only SSO separation remain unverified. Hosted API/CORS smoke passed, but full hosted OTP and cross-module browser acceptance has not been performed because browser automation credits are exhausted.
+- Production `main` remains unchanged. Final staging sign-off is NOT GRANTED until migration provenance, tester access and authenticated hosted browser acceptance are resolved.
